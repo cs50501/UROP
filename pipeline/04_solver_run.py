@@ -28,6 +28,7 @@ import re
 
 from pipeline.config_loader import load_config
 from pipeline.checkpoints import update_checkpoint
+from pipeline.convergence import check_convergence
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,6 +92,50 @@ def load_case(session, case_file):
     return True
 
 
+def configure_residual_monitors(session, config):
+
+    print("\n" + "=" * 50)
+    print("CONFIGURING RESIDUAL MONITORS")
+    print("=" * 50)
+
+    target = float(config["convergence"]["residual_target"])
+
+    residuals = session.settings.solution.monitor.residual
+
+    equations = [
+        "continuity",
+        "x-velocity",
+        "y-velocity",
+        "z-velocity"
+    ]
+
+    for name in equations:
+
+        equation = residuals.equations[name]
+
+        # Continue monitoring residuals
+        equation.monitor.set_state(True)
+
+        # Disable Fluent's automatic residual-based stopping
+        equation.check_convergence.set_state(False)
+
+        # Verify settings
+        monitor_enabled = equation.monitor.get_state()
+        auto_stop = equation.check_convergence.get_state()
+
+        if not monitor_enabled or auto_stop:
+            raise RuntimeError(f"Residual monitor configuration failed: {name}")
+
+        print(
+            f"{name}: "
+            f"Monitor={monitor_enabled}, "
+            f"Auto-stop={auto_stop}"
+        )
+
+    print(f"Python residual target: {target:.2e}")
+    print("Convergence is controlled by Python.")
+    
+
 # 3. Initialize solution
 def initialize_solution(session, config):
     """perform hybrid initialization"""
@@ -141,7 +186,11 @@ def run_iterations(session, max_iterations, batch_size, on_batch_complete=None):
         print(f"Completed iteration command for batch: {submitted}/{max_iterations} requested")
         
         if on_batch_complete is not None:
-            on_batch_complete(submitted)
+            stop_requested = on_batch_complete(submitted)
+            
+            if stop_requested:
+                print("\nAutomated convergence criteria met. Stopping additional iteration batches")
+                break
             
     print("\nAll requested iteration batches completed.")
     
@@ -191,12 +240,15 @@ def save_results(session, run_dir):
 
 # 6. main solver workflow
 
-def run_solver(case_name, max_override = None, batch_override = None, run_id = None):
+def run_solver(case_name, max_override = None, batch_override = None, run_id = None, mesh_override=None):
     """Execute the complete solver workflow"""
     
     # Step 1: load yaml configuration
     
     config = load_config(case_name)
+    
+    if mesh_override is not None:
+        config["mesh"]["selected"] = mesh_override
     
     run_config = config["run"]
     
@@ -234,10 +286,14 @@ def run_solver(case_name, max_override = None, batch_override = None, run_id = N
         "max_iterations_requested": max_iterations,
         "batch_size_requested": batch_size,
         "iterations_submitted": 0,
+        "iterations_completed": 0,  # NEW
         "status": "STARTING",
         "convergence_verified": False,
         "mass_balance_verified": False,
-        "files": {}
+        "files": {},
+        "convergence_history": [],
+        "latest_convergence_check": None,
+        "residuals_verified": False,
     }
     
     def write_summary():
@@ -293,6 +349,7 @@ def run_solver(case_name, max_override = None, batch_override = None, run_id = N
         
         # Step 7: initialize solution
         
+        configure_residual_monitors(session, config)
         initialize_solution(session, config)
         
         summary["status"] = "INITIALIZED"
@@ -303,15 +360,91 @@ def run_solver(case_name, max_override = None, batch_override = None, run_id = N
         
         # Step 8: run simulation in batches
         
+        # Convergence checks across successive batches
+        consecutive_passes = 0
+        previous_iteration = None
+        
+        minimum_iterations = int(config["convergence"].get("min_iterations", 100))
+        
+        required_passes = int(config["convergence"].get("consecutive_passes", 2))
+        
+        if minimum_iterations < 1 or required_passes < 1:
+            raise ValueError("Convergence safeguards must be positive")
+        
         def record_batch(submitted):
+            nonlocal consecutive_passes, previous_iteration
+            
+            # Measure the current CFD solution
+            report = check_convergence(session, config)
+            
+            residual = report["residuals"]
+            mass = report["mass_balance"]
+            
+            actual_iteration = residual["iteration"]
             
             summary["iterations_submitted"] = submitted
+            
+            # Record actual Fluent iterations
+            if residual["available"] and actual_iteration is not None:
+                summary["iterations_completed"] = int(actual_iteration)
+                
             summary["status"] = "ITERATING"
+            summary["latest_convergence_check"] = report
+            
+            summary["convergence_history"].append({"requested_iterations": submitted, "check": report})
+            
+            summary["residuals_verified"] = bool(residual["passed"])
+            
+            summary["mass_balance_verified"] = bool(mass["passed"])
+            
+            print("\n--- CONVERGENCE CHECK ---")
+            
+            if residual["available"]:
+                print(f"Actual monitored iteration: {actual_iteration}")
+                
+                for name, value in residual["values"].items():
+                    print(f"{name}: {value:.6e}")
+                
+                print(f"Residual criteria passed: {residual['passed']}")
+            
+            else:
+                print("Residual monitor unavailable:", residual["error"])
+                
+            if mass["available"]:
+                print("\nComputed boundary mass flows:")
+                
+                for name, value in mass["flows_kg_s"].items():
+                    print(f"  {name}: {value:.8e} kg/s")
+                    
+                print(f"Mass imbalance: {mass['imbalance_percent']:.4f}%")
+                
+                print(f"Mass-balance criterion passed: {mass['passed']}")
+            
+            else:
+                print("Mass-balance measurement unavailable:", mass["error"])
+            
+            # Require a fresh monitored iteration, rather than
+            # counting the same monitor data multiple times.
+            new_iteration = (actual_iteration is not None and (previous_iteration is None or actual_iteration > previous_iteration))
+            
+            if new_iteration:
+                previous_iteration = actual_iteration
+                
+            eligible = (report["passed"] and new_iteration and actual_iteration >= minimum_iterations)
+            
+            if eligible:
+                consecutive_passes += 1
+            else:
+                consecutive_passes = 0
+                
+            summary["consecutive_passes"] = consecutive_passes
             
             write_summary()
             
-            update_checkpoint(case_dir, "solve", "RUNNING", (f"Run {run_id}: submitted {submitted}/{max_iterations} iterations"))
+            update_checkpoint(case_dir, "solve", "RUNNING", (f"Run {run_id}: {submitted} iterations requested; consecutive convergence passes: {consecutive_passes}"))
             
+            return consecutive_passes >= required_passes
+        
         submitted = run_iterations(session, max_iterations, batch_size, on_batch_complete=record_batch)
         
         # Step 9: save results
@@ -325,11 +458,34 @@ def run_solver(case_name, max_override = None, batch_override = None, run_id = N
         summary["files"] = {"case": str(case_output), "data": str(data_output)}
         
         # Do not claim convergence without verification.
-        summary["status"] = "FINISHED_UNVERIFIED"
-        
+        if consecutive_passes >= required_passes:
+            final_status = "CONVERGED_BY_CHECKS"
+            
+        else:
+            last_check = summary["latest_convergence_check"]
+            
+            measurements_available = (last_check is not None and last_check["residuals"]["available"] and last_check["mass_balance"]["available"])
+            
+            final_status = ("NOT_CONVERGED" if measurements_available else "FINISHED_UNVERIFIED")
+            
+        summary["status"] = final_status
+
+        summary["convergence_verified"] = (final_status == "CONVERGED_BY_CHECKS")
+
+        if final_status == "CONVERGED_BY_CHECKS":
+            print("\nConvergence successfully verified.")
+
+        elif final_status == "NOT_CONVERGED":
+            print("\nWARNING: Convergence criteria not satisfied.")
+
+        elif final_status == "FINISHED_UNVERIFIED":
+            print("\nWARNING: Unable to verify convergence.")
+            
         write_summary()
-        
-        update_checkpoint(case_dir, "solve", "FINISHED_UNVERIFIED", (f"Run {run_id} saved successfully. Convergence verification pending."))
+
+        update_checkpoint(case_dir, "solve", final_status, f"Run {run_id}: {final_status}")
+
+        print(f"\nStatus: {final_status}")
         
         print("\n" + "=" * 60)
         print("SIMULATION FINISHED")
@@ -339,9 +495,8 @@ def run_solver(case_name, max_override = None, batch_override = None, run_id = N
         print(f"Data: {data_output}")
         print(f"Summary: {summary_path}")
         
-        print("\nStatus: FINISHED_UNVERIFIED")
-        
-        print("\nNOTE: Iteration commands completed, but convergence has not yet been verified.")
+        print(f"\nIterations completed: {summary['iterations_completed']}")
+        print(f"Final status: {summary['status']}")
         
     except Exception as error:
         
@@ -378,6 +533,8 @@ if __name__ == "__main__":
     
     parser.add_argument("--run-id", help="Optional unique run ID")
     
+    parser.add_argument("--mesh-preset", choices=["coarse", "medium", "fine"], help="Override the YAML mesh selection")
+    
     args = parser.parse_args()
     
-    run_solver( case_name=args.case, max_override=args.max_iterations, batch_override=args.batch_size, run_id=args.run_id)
+    run_solver( case_name=args.case, max_override=args.max_iterations, batch_override=args.batch_size, run_id=args.run_id, mesh_override=args.mesh_preset)

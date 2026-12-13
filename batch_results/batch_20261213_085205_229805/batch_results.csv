@@ -1,0 +1,2 @@
+case,mesh_preset,run_id,status,solver_status,cells,iterations_completed,pressure_drop_pa,mean_wss_pa,max_wss_pa,max_velocity_m_s,min_orthogonal_quality,max_cell_equiangle_skew,mass_imbalance_percent,error
+case0017,medium,batch_20261213_085205_229805,FAILED_POSTPROCESS,CONVERGED_BY_CHECKS,,500,,,,,,,1.8637631728815557e-07,"Command '['C:\\Users\\Smith\\OneDrive\\Documents\\GitHub\\UROP\\.venv312\\Scripts\\python.exe', '-m', 'pipeline.05_postprocess', '--case', 'case0017', '--mesh-preset', 'medium', '--run-id', 'batch_20261213_085205_229805']' returned non-zero exit status 1."

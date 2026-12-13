@@ -340,7 +340,7 @@ def configure_numerics(session, config):
     
     actual_coupling = coupling.get_state()
     
-    if actual_coupling != coupling.get_state():
+    if actual_coupling != target_coupling:
         raise RuntimeError("pressure-velocity coupling verification failed")
     
     print(f"Pressure-velocity coupling: {actual_coupling}")
@@ -459,13 +459,15 @@ def save_configured_case(session, case_dir, mesh_preset):
     return case_file
 
 
-def setup_solver(case_name):
+def setup_solver(case_name, mesh_override=None):
     """Load mesh and inspect its fluent zones"""
     
     case_dir = ROOT / "cases" / case_name
     
     # 1. Load the configuration
     config = load_config(case_name)
+    if mesh_override is not None:
+        config["mesh"]["selected"] = mesh_override
     
     try:
         validate_boundary_config(config)
@@ -575,7 +577,10 @@ def setup_solver(case_name):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    
+
     parser.add_argument("--case", required=True)
+    parser.add_argument("--mesh-preset", choices=["coarse", "medium", "fine"])
+
     args = parser.parse_args()
-    setup_solver(args.case)
+
+    setup_solver(case_name=args.case, mesh_override=args.mesh_preset)

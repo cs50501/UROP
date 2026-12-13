@@ -1,0 +1,8 @@
+newtonian:
+  dynamic_viscosity_pa_s: 0.0035
+
+carreau:
+  zero_shear_viscosity_pa_s: 0.056
+  infinite_shear_viscosity_pa_s: 0.0035
+  time_constant_s: 3.313
+  power_law_index: 0.3568
