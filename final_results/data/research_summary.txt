@@ -1,0 +1,20 @@
+CFD RESULTS SUMMARY
+============================================================
+Patient cases: 10
+Successful simulations: 40
+Preliminary mesh screens passed: 5/10
+Minimum mesh cell count: 401,519
+Maximum mesh cell count: 892,484
+Maximum convergence iterations: 700
+Maximum final mass imbalance: 3.041026e-06%
+
+SELECTED MESH COUNTS
+selected_mesh
+medium    5
+fine      5
+
+FLUID MODEL SENSITIVITY
+Pressure drop (Pa): mean=7.689%, median=6.307%, range=1.386% to 15.820%
+Mean WSS (Pa): mean=9.437%, median=8.008%, range=2.372% to 18.381%
+Maximum WSS (Pa): mean=2.446%, median=2.377%, range=0.660% to 4.684%
+Maximum velocity (m/s): mean=-0.167%, median=-0.126%, range=-0.680% to 0.278%

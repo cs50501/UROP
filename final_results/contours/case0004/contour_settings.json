@@ -1,0 +1,66 @@
+{
+  "case": "case0004",
+  "colour_ranges": {
+    "pressure": [
+      -0.11054697632789612,
+      876.4224853515625
+    ],
+    "wss": [
+      0.0,
+      37.878639221191406
+    ],
+    "velocity": [
+      0.0,
+      0.43929556012153625
+    ],
+    "viscosity": [
+      0.003669315716251731,
+      0.006254710257053375
+    ]
+  },
+  "wall_camera": {
+    "position": [
+      0.18646715462119584,
+      -0.32119764718455207,
+      0.504557420381038
+    ],
+    "centre": [
+      -0.00805594865232706,
+      -0.19271712005138397,
+      0.48364926874637604
+    ],
+    "up": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "parallel_scale": 0.046811808067775545
+  },
+  "slice_camera": {
+    "position": [
+      0.2260030916865507,
+      -0.19271712005138397,
+      0.48364926874637604
+    ],
+    "centre": [
+      -0.00805594865232706,
+      -0.19271712005138397,
+      0.48364926874637604
+    ],
+    "up": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "parallel_scale": 0.046811808067775545
+  },
+  "plane": {
+    "axis": 0,
+    "coordinate_m": -0.00805594865232706,
+    "name": "urop-post-plane-0",
+    "area_m2": 2.1542151327492168e-05
+  },
+  "newtonian_run": "study_20261213_094902_179517_medium",
+  "carreau_run": "carreau_run",
+  "note": "Colour scales are shared between Newtonian and Carreau within each patient case, not across different patients."
+}

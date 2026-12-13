@@ -1,0 +1,28 @@
+{
+  "case": "case0056",
+  "model": "Carreau",
+  "mesh_preset": "fine",
+  "run_id": "carreau_run",
+  "source_signature": "c9ae77fe50d87eb0ab2587bf2524a35b8a0a3fd2ef4d1ea3e255f286953777c7",
+  "fields": {
+    "pressure": "pressure",
+    "velocity": "velocity-magnitude",
+    "wss": "wall-shear",
+    "viscosity": "viscosity-lam"
+  },
+  "plane": {
+    "axis": 0,
+    "coordinate_m": 0.008351500146090984,
+    "name": "urop-post-plane-0",
+    "area_m2": 1.3555629428816236e-05
+  },
+  "wss_statistics": {
+    "wall_area_m2": 0.0008586078480779016,
+    "area_weighted_mean_wss_pa": 2.5617360373776386,
+    "area_weighted_median_wss_pa": 2.3397958278656006,
+    "area_weighted_p95_wss_pa": 4.488117218017578,
+    "area_weighted_p99_wss_pa": 7.217634677886963,
+    "maximum_face_wss_pa": 54.29791259765625
+  },
+  "viscosity_available": true
+}

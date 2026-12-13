@@ -1,0 +1,24 @@
+[
+  {
+    "case": "case0110",
+    "fluid_model": "Newtonian",
+    "mesh_preset": "medium",
+    "wall_area_m2": 0.000838124703135229,
+    "area_weighted_mean_wss_pa": 2.8571612287466714,
+    "area_weighted_median_wss_pa": 2.3000540733337402,
+    "area_weighted_p95_wss_pa": 7.425117492675781,
+    "area_weighted_p99_wss_pa": 13.302526473999023,
+    "maximum_face_wss_pa": 23.94746208190918
+  },
+  {
+    "case": "case0110",
+    "fluid_model": "Carreau",
+    "mesh_preset": "medium",
+    "wall_area_m2": 0.0008381247031352284,
+    "area_weighted_mean_wss_pa": 3.066629873903293,
+    "area_weighted_median_wss_pa": 2.528310537338257,
+    "area_weighted_p95_wss_pa": 7.720865726470947,
+    "area_weighted_p99_wss_pa": 13.632065773010254,
+    "maximum_face_wss_pa": 24.666576385498047
+  }
+]

@@ -1,0 +1,28 @@
+{
+  "case": "case0118",
+  "model": "Newtonian",
+  "mesh_preset": "fine",
+  "run_id": "study_20261213_183747_539459_fine_20261213_190912_795541",
+  "source_signature": "9c117abe506c0c0cd239953693edb6f5086f8264e6b24727d07e07930d6912ee",
+  "fields": {
+    "pressure": "pressure",
+    "velocity": "velocity-magnitude",
+    "wss": "wall-shear",
+    "viscosity": "viscosity-lam"
+  },
+  "plane": {
+    "axis": 0,
+    "coordinate_m": -0.006450256332755089,
+    "name": "urop-post-plane-0",
+    "area_m2": 1.6618517336219324e-05
+  },
+  "wss_statistics": {
+    "wall_area_m2": 0.0012265277382318203,
+    "area_weighted_mean_wss_pa": 1.8815413692064116,
+    "area_weighted_median_wss_pa": 1.6880184412002563,
+    "area_weighted_p95_wss_pa": 3.872114658355713,
+    "area_weighted_p99_wss_pa": 5.321913242340088,
+    "maximum_face_wss_pa": 18.096628189086914
+  },
+  "viscosity_available": false
+}
